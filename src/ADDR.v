@@ -1,13 +1,16 @@
 module ADDR (
     input wire CLK,
+    input wire rst_n,
     input wire [8:0] INPUT,
     output reg [8:0] OUTPUT
 );
 
-initial OUTPUT = 9'b000000000;
-
+// Bit 8 is WE_n for the RAM, so reset it to 1 (no write) and address 0.
 always @(posedge CLK) begin
-    OUTPUT <= INPUT;
+    if (!rst_n)
+        OUTPUT <= 9'b100000000;
+    else
+        OUTPUT <= INPUT;
 end
 
 endmodule

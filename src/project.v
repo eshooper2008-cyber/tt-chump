@@ -16,18 +16,39 @@ module tt_um_eshooper_chump (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  // TODO (Elliott): instantiate TOP here and wire it to the pins.
-  //   clk   -> CPU clock (all flip-flops)      rst_n -> CPU reset
-  //   ui_in[2:0] -> program select              ui_in[5:4] -> which bus goes to uo_out
-  //   uo_out[7:0] -> ACCUM / PC / RAM_OUT / MUX_OUT (picked by ui_in[5:4])
-  // Until then the template's example logic below is left in place.
+  wire [7:0]  accum;
+  wire [7:0]  ram;
+  wire [7:0]  pc;
+  wire [11:0] prgm;
+  wire [7:0]  mux;
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+  CHUMP cpu (
+      .CLK(clk),
+      .rst_n(rst_n),
+      .PROG_SEL(ui_in[2:0]),
+      .ACCUM_OUT(accum),
+      .RAM_OUT(ram),
+      .Prgmcounter_OUT(pc),
+      .Program_OUT(prgm),
+      .MUX_OUT(mux)
+  );
+
+  // ui_in[5:4] picks what the 8 output pins show
+  reg [7:0] view;
+  always @(*) begin
+    case (ui_in[5:4])
+      2'b00: view = accum;        // accumulator
+      2'b01: view = ram;          // RAM data out
+      2'b10: view = mux;          // MUX out (value / RAM operand)
+      2'b11: view = prgm[11:4];   // opcode + top of the instruction
+    endcase
+  end
+
+  assign uo_out  = view;
+  assign uio_out = pc;            // program counter is always on the bidirectional pins
+  assign uio_oe  = 8'hFF;         // all bidirectional pins are outputs
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+  wire _unused = &{ena, ui_in[7:6], ui_in[3], uio_in, prgm[3:0], 1'b0};
 
 endmodule
